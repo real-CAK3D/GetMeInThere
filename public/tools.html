@@ -9,51 +9,63 @@ a{color:#7ab8ff} a.dl{display:inline-block;background:#1e8e3e;color:#fff;text-de
 .card{background:#1b1b1b;border:1px solid #333;border-radius:12px;padding:16px 20px;margin:16px 0}
 .why{color:#b0bec5;font-size:16px} code{background:#222;padding:2px 6px;border-radius:4px}
 .tag{display:inline-block;font-size:13px;background:#263238;color:#90caf9;border-radius:6px;padding:2px 8px;margin-left:6px}
-.back{color:#7ab8ff;text-decoration:none}
+.back{color:#7ab8ff;text-decoration:none} .step{background:#10210f;border-color:#1e5e1a}
+ol{margin:6px 0} li{margin:6px 0}
 </style></head><body><main>
 <a class="back" href="/">&larr; back to Get Me In There</a>
 <h1>Access toolkit</h1>
-<p class="why">Apps for getting onto a device and getting it online when the Play Store won't work.
-Links go to official sources — your device's browser can reach these even without Play.
-If any is blocked on your network, tell me and I'll mirror the APK here.</p>
+<p class="why">Everything here is aimed at doing it all from your phone — no laptop. Links go to official
+sources your device's browser can reach without the Play Store. If any is blocked on your network, tell me and I'll mirror the APK here.</p>
+
+<div class="card step">
+<h2>Phone-only plan</h2>
+<ol>
+<li><b>On the target device:</b> turn on network ADB. If it's rooted-for-apps, the AUTO button in
+<a href="/">Get Me In There</a> does it. Otherwise open <b>Developer options</b> (use Activity Launcher below if it's hidden)
+and flip <b>USB debugging</b> plus any <b>Wireless/network ADB</b> toggle.</li>
+<li><b>From your Fold:</b> use Termux as the ADB computer (below) to <code>adb connect</code> and run the fixes —
+or just tell me and I'll connect from your PC over Tailscale.</li>
+</ol>
+<p class="why">The only step a phone can't force is making a device <i>start</i> listening when it has no toggle and no
+app-root — that needs a one-time USB <code>adb tcpip 5555</code>, the one case a laptop might be required.</p>
+</div>
 
 <div class="card">
-<h2>Tailscale <span class="tag">get online / remote access</span></h2>
-<p class="why">The mesh VPN that lets me reach a device from anywhere. Already on your head unit; grab it here for any other phone or tablet, or to update.</p>
-<a class="dl" href="https://github.com/tailscale/tailscale-android/releases">Official APK (GitHub releases)</a>
-<a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid build</a>
+<h2>Termux = your phone is the ADB computer <span class="tag">you have this</span></h2>
+<p class="why">Turns the Fold into the machine that runs ADB over the network. No root on the phone needed.</p>
+<ol>
+<li><code>pkg update &amp;&amp; pkg install android-tools openssh</code></li>
+<li>Connect to the target (its Tailscale IP, or its hotspot IP): <code>adb connect 100.94.204.73:5555</code></li>
+<li>Tap <b>Allow</b> on the target's screen when the debugging prompt appears.</li>
+<li><code>adb devices</code> to confirm, then <code>adb shell</code> to run commands — or I'll tell you exactly what to type.</li>
+</ol>
+<p class="why">Optional: run <code>sshd</code> after <code>passwd</code> so I can get a shell straight into the phone from your PC.</p>
 </div>
 
 <div class="card">
 <h2>Activity Launcher <span class="tag">opens hidden Developer options</span></h2>
-<p class="why">Use this on the head unit right now. It opens settings screens the ROM hides — find <b>Settings &rarr; Developer options</b> (or "Development settings") in its list and open it directly, even when Build-number tapping does nothing.</p>
+<p class="why">Install on the target device. It opens settings screens the ROM hides — find <b>Settings &rarr; Developer options</b>
+(or "Development settings") in its list and open it directly, even when tapping Build number does nothing.</p>
 <a class="dl" href="https://f-droid.org/en/packages/de.szalkowski.activitylauncher/">F-Droid</a>
 </div>
 
 <div class="card">
+<h2>Tailscale <span class="tag">get online / remote access</span></h2>
+<p class="why">The mesh VPN that lets your phone or my PC reach a device from anywhere. Already on your head unit;
+grab it here for any other phone or tablet, or to update.</p>
+<a class="dl" href="https://github.com/tailscale/tailscale-android/releases">Official APK (GitHub)</a>
+<a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid build</a>
+</div>
+
+<div class="card">
 <h2>Shizuku <span class="tag">Android 11+ only</span></h2>
-<p class="why">Grants apps shell-level power <b>without root</b> after a one-time Wireless-debugging pairing. On a modern phone/tablet this lets an app (including the AUTO button in Get Me In There, later) flip ADB on. Won't help the Android 9 head unit.</p>
-<a class="dl" href="https://github.com/RikkaApps/Shizuku/releases">Official APK (GitHub releases)</a>
-</div>
-
-<div class="card">
-<h2>Magisk <span class="tag">advanced / some risk</span></h2>
-<p class="why">On an already-rooted device, Magisk's manager is what hands root to apps. Installing it <i>could</i> make the one-tap AUTO button work on the head unit — but a bad flash on a head unit can brick it. Only go here if you want to try that and accept the risk; ask me first.</p>
-<a class="dl" href="https://github.com/topjohnwu/Magisk/releases">Official APK (GitHub releases)</a>
-</div>
-
-<div class="card">
-<h2>Termux <span class="tag">you already have it</span></h2>
-<p class="why">A full terminal on the device. Two useful moves:</p>
-<p class="why">&bull; Get adb + ssh tools on-device: <code>pkg install android-tools openssh</code><br>
-&bull; Run an SSH server so I can get a shell in from your PC over Tailscale:
-<code>pkg install openssh</code>, set a password with <code>passwd</code>, start it with <code>sshd</code>,
-then from the PC: <code>ssh -p 8022 &lt;user&gt;@&lt;device-tailscale-IP&gt;</code>.
-That's an unprivileged shell (good for poking at network/DNS), weaker than ADB, but it's another way in.</p>
+<p class="why">Grants apps shell-level power <b>without root</b> after a one-time Wireless-debugging pairing. On a modern
+phone/tablet this lets an app flip ADB on. Won't help the Android 9 head unit.</p>
+<a class="dl" href="https://github.com/RikkaApps/Shizuku/releases">Official APK (GitHub)</a>
 </div>
 
 <p class="why">Sources: <a href="https://github.com/tailscale/tailscale-android">tailscale-android</a>,
 <a href="https://f-droid.org/en/packages/com.tailscale.ipn/">Tailscale on F-Droid</a>,
 <a href="https://github.com/RikkaApps/Shizuku/releases">Shizuku</a>,
-<a href="https://github.com/topjohnwu/Magisk">Magisk</a>.</p>
+<a href="https://f-droid.org/en/packages/de.szalkowski.activitylauncher/">Activity Launcher</a>.</p>
 </main></body></html>
