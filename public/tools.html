@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Me In There — Tools</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:19px/1.5 system-ui,sans-serif;display:flex;justify-content:center}
+main{max-width:680px;padding:28px}
+h1{font-size:34px;margin:0 0 4px} h2{font-size:22px;margin:28px 0 4px}
+a{color:#7ab8ff} a.dl{display:inline-block;background:#1e8e3e;color:#fff;text-decoration:none;font-weight:700;padding:12px 20px;border-radius:10px;margin:8px 8px 8px 0}
+.card{background:#1b1b1b;border:1px solid #333;border-radius:12px;padding:16px 20px;margin:16px 0}
+.why{color:#b0bec5;font-size:16px} code{background:#222;padding:2px 6px;border-radius:4px}
+.tag{display:inline-block;font-size:13px;background:#263238;color:#90caf9;border-radius:6px;padding:2px 8px;margin-left:6px}
+.back{color:#7ab8ff;text-decoration:none}
+</style></head><body><main>
+<a class="back" href="/">&larr; back to Get Me In There</a>
+<h1>Access toolkit</h1>
+<p class="why">Apps for getting onto a device and getting it online when the Play Store won't work.
+Links go to official sources — your device's browser can reach these even without Play.
+If any is blocked on your network, tell me and I'll mirror the APK here.</p>
+
+<div class="card">
+<h2>Tailscale <span class="tag">get online / remote access</span></h2>
+<p class="why">The mesh VPN that lets me reach a device from anywhere. Already on your head unit; grab it here for any other phone or tablet, or to update.</p>
+<a class="dl" href="https://github.com/tailscale/tailscale-android/releases">Official APK (GitHub releases)</a>
+<a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid build</a>
+</div>
+
+<div class="card">
+<h2>Activity Launcher <span class="tag">opens hidden Developer options</span></h2>
+<p class="why">Use this on the head unit right now. It opens settings screens the ROM hides — find <b>Settings &rarr; Developer options</b> (or "Development settings") in its list and open it directly, even when Build-number tapping does nothing.</p>
+<a class="dl" href="https://f-droid.org/en/packages/de.szalkowski.activitylauncher/">F-Droid</a>
+</div>
+
+<div class="card">
+<h2>Shizuku <span class="tag">Android 11+ only</span></h2>
+<p class="why">Grants apps shell-level power <b>without root</b> after a one-time Wireless-debugging pairing. On a modern phone/tablet this lets an app (including the AUTO button in Get Me In There, later) flip ADB on. Won't help the Android 9 head unit.</p>
+<a class="dl" href="https://github.com/RikkaApps/Shizuku/releases">Official APK (GitHub releases)</a>
+</div>
+
+<div class="card">
+<h2>Magisk <span class="tag">advanced / some risk</span></h2>
+<p class="why">On an already-rooted device, Magisk's manager is what hands root to apps. Installing it <i>could</i> make the one-tap AUTO button work on the head unit — but a bad flash on a head unit can brick it. Only go here if you want to try that and accept the risk; ask me first.</p>
+<a class="dl" href="https://github.com/topjohnwu/Magisk/releases">Official APK (GitHub releases)</a>
+</div>
+
+<div class="card">
+<h2>Termux <span class="tag">you already have it</span></h2>
+<p class="why">A full terminal on the device. Two useful moves:</p>
+<p class="why">&bull; Get adb + ssh tools on-device: <code>pkg install android-tools openssh</code><br>
+&bull; Run an SSH server so I can get a shell in from your PC over Tailscale:
+<code>pkg install openssh</code>, set a password with <code>passwd</code>, start it with <code>sshd</code>,
+then from the PC: <code>ssh -p 8022 &lt;user&gt;@&lt;device-tailscale-IP&gt;</code>.
+That's an unprivileged shell (good for poking at network/DNS), weaker than ADB, but it's another way in.</p>
+</div>
+
+<p class="why">Sources: <a href="https://github.com/tailscale/tailscale-android">tailscale-android</a>,
+<a href="https://f-droid.org/en/packages/com.tailscale.ipn/">Tailscale on F-Droid</a>,
+<a href="https://github.com/RikkaApps/Shizuku/releases">Shizuku</a>,
+<a href="https://github.com/topjohnwu/Magisk">Magisk</a>.</p>
+</main></body></html>
