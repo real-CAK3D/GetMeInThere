@@ -68,4 +68,16 @@ phone/tablet this lets an app flip ADB on. Won't help the Android 9 head unit.</
 <a href="https://f-droid.org/en/packages/com.tailscale.ipn/">Tailscale on F-Droid</a>,
 <a href="https://github.com/RikkaApps/Shizuku/releases">Shizuku</a>,
 <a href="https://f-droid.org/en/packages/de.szalkowski.activitylauncher/">Activity Launcher</a>.</p>
-</main></body></html>
+</main>
+<script>
+document.querySelectorAll('code').forEach(function(c){
+  c.style.cursor='pointer'; c.title='tap to copy';
+  c.addEventListener('click',function(){
+    navigator.clipboard.writeText(c.innerText).then(function(){
+      var o=c.style.background; c.style.background='#1e8e3e';
+      setTimeout(function(){c.style.background=o;},600);
+    });
+  });
+});
+</script>
+</body></html>

@@ -67,6 +67,14 @@ public class MainActivity extends Activity {
         col.addView(button("ENABLE NETWORK ADB (AUTO)", 0xFF1E8E3E, v -> autoEnable()));
         col.addView(button("RUN VIA TERMUX (uses its root)", 0xFF00897B, v -> runViaTermux()));
         col.addView(button("Open Termux", 0xFF37474F, v -> openTermux()));
+        col.addView(button("Copy: enable command", 0xFF455A64,
+            v -> copy("enable command", TERMUX_CMD)));
+        col.addView(button("Copy: Termux one-time setup", 0xFF455A64,
+            v -> copy("Termux setup",
+                "mkdir -p ~/.termux && echo 'allow-external-apps = true' >> ~/.termux/termux.properties && termux-reload-settings")));
+        col.addView(button("Copy: SSH server setup", 0xFF455A64,
+            v -> copy("SSH setup",
+                "pkg install -y openssh && passwd && whoami && sshd && echo 'sshd up on port 8022'")));
         col.addView(button("Open Wireless debugging (Android 11+)", 0xFF1565C0, v -> openFirst(WIRELESS)));
         col.addView(button("Open Developer options", 0xFF1565C0, v -> openFirst(DEV)));
         col.addView(button("Open Settings", 0xFF37474F, v -> openFirst(SETTINGS)));
@@ -132,6 +140,15 @@ public class MainActivity extends Activity {
             say("Could not reach Termux: " + e + "\n\n"
                 + "Open Termux yourself and paste:\n  " + TERMUX_CMD + "\n");
         }
+    }
+
+    private void copy(String label, String text) {
+        try {
+            android.content.ClipboardManager cm =
+                (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text));
+            say("Copied " + label + " to clipboard. Paste it into Termux:\n\n" + text);
+        } catch (Exception e) { say("Copy failed: " + e + "\n\n" + text); }
     }
 
     private void openTermux() {
