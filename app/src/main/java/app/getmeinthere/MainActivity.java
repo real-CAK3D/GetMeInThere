@@ -65,6 +65,8 @@ public class MainActivity extends Activity {
         col.addView(status);
 
         col.addView(button("ENABLE NETWORK ADB (AUTO)", 0xFF1E8E3E, v -> autoEnable()));
+        col.addView(button("RUN VIA TERMUX (uses its root)", 0xFF00897B, v -> runViaTermux()));
+        col.addView(button("Open Termux", 0xFF37474F, v -> openTermux()));
         col.addView(button("Open Wireless debugging (Android 11+)", 0xFF1565C0, v -> openFirst(WIRELESS)));
         col.addView(button("Open Developer options", 0xFF1565C0, v -> openFirst(DEV)));
         col.addView(button("Open Settings", 0xFF37474F, v -> openFirst(SETTINGS)));
@@ -100,6 +102,45 @@ public class MainActivity extends Activity {
     }
 
     private void say(String s) { runOnUiThread(() -> out.setText(s)); }
+
+    // ---- Run the enable script inside Termux (which may have root even when we don't). ----
+    private static final String TERMUX_CMD =
+        "su -c 'setprop service.adb.tcp.port 5555; setprop persist.adb.tcp.port 5555; " +
+        "settings put global development_settings_enabled 1; settings put global adb_enabled 1; " +
+        "stop adbd; start adbd; sleep 1; echo RESULT port=$(getprop service.adb.tcp.port) " +
+        "adbd=$(getprop init.svc.adbd)' || echo 'NO ROOT FOR TERMUX - try: sshd, or Developer options'";
+
+    private void runViaTermux() {
+        // Termux's RUN_COMMAND is a dangerous permission; ask for it at runtime.
+        try { requestPermissions(new String[]{"com.termux.permission.RUN_COMMAND"}, 1); } catch (Exception ignore) {}
+        try {
+            Intent it = new Intent();
+            it.setClassName("com.termux", "com.termux.app.RunCommandService");
+            it.setAction("com.termux.RUN_COMMAND");
+            it.putExtra("com.termux.RUN_COMMAND_PATH", "/data/data/com.termux/files/usr/bin/bash");
+            it.putExtra("com.termux.RUN_COMMAND_ARGUMENTS", new String[]{"-c", TERMUX_CMD});
+            it.putExtra("com.termux.RUN_COMMAND_BACKGROUND", false);
+            it.putExtra("com.termux.RUN_COMMAND_SESSION_ACTION", "0");
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(it); else startService(it);
+            say("Sent to Termux. Watch the Termux window:\n"
+                + " - tap GRANT if a Superuser prompt appears,\n"
+                + " - look for 'RESULT port=5555' (success) or 'NO ROOT FOR TERMUX'.\n\n"
+                + "If nothing happened, Termux needs this ONE-TIME setup. Open Termux and run:\n"
+                + "  mkdir -p ~/.termux && echo 'allow-external-apps = true' >> ~/.termux/termux.properties && termux-reload-settings\n"
+                + "then come back and tap this button again.\n\n" + statusText());
+        } catch (Exception e) {
+            say("Could not reach Termux: " + e + "\n\n"
+                + "Open Termux yourself and paste:\n  " + TERMUX_CMD + "\n");
+        }
+    }
+
+    private void openTermux() {
+        try {
+            Intent l = getPackageManager().getLaunchIntentForPackage("com.termux");
+            if (l != null) { startActivity(l); say("Opened Termux. Paste:\n  " + TERMUX_CMD); }
+            else say("Termux is not installed. Get it from F-Droid or the toolkit page.");
+        } catch (Exception e) { say("Could not open Termux: " + e); }
+    }
 
     // ---- The auto path: try secure settings, then root. ----
     private void autoEnable() {

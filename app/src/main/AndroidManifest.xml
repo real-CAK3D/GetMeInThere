@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="com.termux.permission.RUN_COMMAND" />
     <application android:label="Get Me In There" android:theme="@android:style/Theme.Material">
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
