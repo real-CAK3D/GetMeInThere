@@ -1,11 +1,14 @@
 package app.getmeinthere;
 
 import android.app.Activity;
+import android.content.ContentResolver;
 import android.content.Intent;
 import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -13,6 +16,7 @@ import android.widget.TextView;
 
 import java.io.BufferedReader;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.InputStreamReader;
 import java.net.Inet4Address;
 import java.net.InetAddress;
@@ -21,155 +25,255 @@ import java.util.Collections;
 
 public class MainActivity extends Activity {
     private TextView out;
+    private TextView status;
 
-    private static final String ON =
+    // su is found in many places across devices/ROMs; try them all.
+    private static final String[] SU_PATHS = {
+        "su", "/system/bin/su", "/system/xbin/su", "/sbin/su",
+        "/su/bin/su", "/magisk/.core/bin/su", "/debug_ramdisk/su",
+        "/vendor/bin/su", "/system/sbin/su"
+    };
+
+    private static final String ENABLE_SCRIPT =
         "setprop service.adb.tcp.port 5555\n" +
         "setprop persist.adb.tcp.port 5555\n" +
         "settings put global development_settings_enabled 1\n" +
         "settings put global adb_enabled 1\n" +
+        "settings put global adb_wifi_enabled 1\n" +
         "stop adbd\n" +
         "start adbd\n" +
         "sleep 1\n" +
-        "echo port=$(getprop service.adb.tcp.port) adbd=$(getprop init.svc.adbd)\n";
-
-    private static final String OFF =
-        "setprop service.adb.tcp.port -1\n" +
-        "setprop persist.adb.tcp.port ''\n" +
-        "stop adbd\n" +
-        "start adbd\n" +
-        "echo network ADB off\n";
+        "echo RESULT port=$(getprop service.adb.tcp.port) adbd=$(getprop init.svc.adbd)\n";
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(40, 40, 40, 40);
+        col.setPadding(36, 36, 36, 36);
 
         TextView title = new TextView(this);
         title.setText("Get Me In There");
-        title.setTextSize(30);
+        title.setTextSize(28);
         title.setTextColor(Color.WHITE);
         col.addView(title);
 
-        Button on = big("TURN ON NETWORK ADB (5555)", 0xFF1E8E3E);
-        on.setOnClickListener(v -> runRoot(ON));
-        col.addView(on);
+        status = new TextView(this);
+        status.setTextSize(15);
+        status.setTextColor(0xFFB0BEC5);
+        status.setPadding(0, 12, 0, 8);
+        col.addView(status);
 
-        Button off = big("Turn off", 0xFF555555);
-        off.setOnClickListener(v -> runRoot(OFF));
-        col.addView(off);
-
-        Button dev = big("Open Developer options", 0xFF1565C0);
-        dev.setOnClickListener(v -> openDev());
-        col.addView(dev);
-
-        Button settings = big("Open Settings", 0xFF1565C0);
-        settings.setOnClickListener(v -> {
-            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-            catch (Exception e) { say("Could not open Settings: " + e); }
-        });
-        col.addView(settings);
+        col.addView(button("ENABLE NETWORK ADB (AUTO)", 0xFF1E8E3E, v -> autoEnable()));
+        col.addView(button("Open Wireless debugging (Android 11+)", 0xFF1565C0, v -> openFirst(WIRELESS)));
+        col.addView(button("Open Developer options", 0xFF1565C0, v -> openFirst(DEV)));
+        col.addView(button("Open Settings", 0xFF37474F, v -> openFirst(SETTINGS)));
+        col.addView(button("Refresh status", 0xFF37474F, v -> refresh()));
+        col.addView(button("Turn network ADB off", 0xFF6D4C41, v -> turnOff()));
 
         out = new TextView(this);
-        out.setTextSize(18);
+        out.setTextSize(16);
         out.setTextColor(Color.WHITE);
-        out.setPadding(0, 30, 0, 0);
+        out.setPadding(0, 24, 0, 0);
+        out.setTextIsSelectable(true);
         col.addView(out);
 
         ScrollView sv = new ScrollView(this);
         sv.addView(col);
         setContentView(sv);
-        say(addresses());
+        refresh();
     }
 
-    private Button big(String text, int color) {
+    private Button button(String text, int color, View.OnClickListener onClick) {
         Button btn = new Button(this);
         btn.setText(text);
-        btn.setTextSize(22);
+        btn.setTextSize(19);
+        btn.setAllCaps(false);
         btn.setTextColor(Color.WHITE);
         btn.setBackgroundColor(color);
         btn.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 170);
-        lp.topMargin = 30;
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 150);
+        lp.topMargin = 22;
         btn.setLayoutParams(lp);
+        btn.setOnClickListener(onClick);
         return btn;
     }
 
     private void say(String s) { runOnUiThread(() -> out.setText(s)); }
 
-    // Try, in order: unlock dev options via secure settings (needs permission, usually fails),
-    // then every known way to open the Developer options screen on these head-unit ROMs.
-    private void openDev() {
-        StringBuilder log = new StringBuilder();
-        try {
-            Settings.Global.putInt(getContentResolver(), "development_settings_enabled", 1);
-            log.append("Unlocked developer options via settings.\n");
-        } catch (Exception e) {
-            log.append("Could not auto-unlock (no permission): will just try to open the screen.\n");
-        }
-        Intent[] tries = new Intent[] {
-            new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
-            new Intent().setClassName("com.android.settings",
-                "com.android.settings.Settings$DevelopmentSettingsDashboardActivity"),
-            new Intent().setClassName("com.android.settings",
-                "com.android.settings.DevelopmentSettings"),
-            new Intent().setClassName("com.android.settings",
-                "com.android.settings.Settings$DevelopmentSettingsActivity"),
-        };
-        for (Intent it : tries) {
-            try {
-                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(it);
-                return;
-            } catch (Exception e) {
-                log.append("x ").append(it.getComponent() == null
-                    ? it.getAction() : it.getComponent().getShortClassName())
-                   .append('\n');
-            }
-        }
-        log.append("\nNone opened. Use the Open Settings button, then go to\n")
-           .append("System > About > tap Build number 7 times to unlock it.\n\n")
-           .append(addresses());
-        say(log.toString());
-    }
-
-    private void runRoot(String script) {
-        say("Asking for root... tap GRANT if a prompt appears.");
+    // ---- The auto path: try secure settings, then root. ----
+    private void autoEnable() {
+        say("Working...");
         new Thread(() -> {
             StringBuilder sb = new StringBuilder();
-            try {
-                Process p = Runtime.getRuntime().exec("su");
-                DataOutputStream os = new DataOutputStream(p.getOutputStream());
-                os.writeBytes(script + "exit\n");
-                os.flush();
-                BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
-                BufferedReader e = new BufferedReader(new InputStreamReader(p.getErrorStream()));
-                String line;
-                while ((line = r.readLine()) != null) sb.append(line).append('\n');
-                while ((line = e.readLine()) != null) sb.append("! ").append(line).append('\n');
-                int code = p.waitFor();
-                sb.insert(0, code == 0 ? "DONE.\n" : "Root command failed (code " + code + ").\n");
-            } catch (Exception ex) {
-                sb.append("No root (su) available: ").append(ex.getMessage()).append('\n');
+
+            // 1) Secure settings. Works on debuggable/userdebug builds and anywhere
+            //    the app has been granted WRITE_SECURE_SETTINGS (e.g. via one adb command).
+            String sec = trySecureSettings();
+            sb.append(sec).append('\n');
+
+            // 2) Root, trying every known su location.
+            String root = tryRoot();
+            sb.append(root).append('\n');
+
+            boolean on = "1".equals(getprop("service.adb.tcp.port").trim())
+                    || "5555".equals(getprop("service.adb.tcp.port").trim());
+            if ("5555".equals(getprop("service.adb.tcp.port").trim())) {
+                sb.insert(0, "NETWORK ADB IS ON (port 5555).\n\n");
+            } else {
+                sb.insert(0, "Could not switch it on automatically.\n"
+                        + "This device blocks silent enabling (normal on non-rooted Android).\n"
+                        + "Use the buttons below for the manual route for your Android version.\n\n");
             }
-            sb.append('\n').append(addresses());
+            sb.append('\n').append(statusText()).append('\n').append(addresses());
             say(sb.toString());
+            runOnUiThread(this::refresh);
         }).start();
     }
 
+    private String trySecureSettings() {
+        ContentResolver cr = getContentResolver();
+        StringBuilder sb = new StringBuilder("Secure-settings attempt:\n");
+        sb.append("  development_settings_enabled: ").append(putGlobal(cr, "development_settings_enabled", 1)).append('\n');
+        sb.append("  adb_enabled: ").append(putGlobal(cr, "adb_enabled", 1)).append('\n');
+        if (Build.VERSION.SDK_INT >= 30)
+            sb.append("  adb_wifi_enabled: ").append(putGlobal(cr, "adb_wifi_enabled", 1)).append('\n');
+        return sb.toString();
+    }
+
+    private String putGlobal(ContentResolver cr, String key, int val) {
+        try { Settings.Global.putInt(cr, key, val); return "set"; }
+        catch (Exception e) { return "no permission"; }
+    }
+
+    private String tryRoot() {
+        for (String su : SU_PATHS) {
+            if (!"su".equals(su) && !new File(su).exists()) continue;
+            try {
+                Process p = Runtime.getRuntime().exec(su);
+                DataOutputStream os = new DataOutputStream(p.getOutputStream());
+                os.writeBytes(ENABLE_SCRIPT + "exit\n");
+                os.flush();
+                StringBuilder o = new StringBuilder();
+                BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+                String line; while ((line = r.readLine()) != null) o.append(line).append('\n');
+                int code = p.waitFor();
+                if (code == 0 && o.toString().contains("port=5555"))
+                    return "Root via " + su + ": SUCCESS\n" + o;
+            } catch (Exception ignore) { /* try next path */ }
+        }
+        return "Root: not available to apps on this device.";
+    }
+
+    private void turnOff() {
+        say("Working...");
+        new Thread(() -> {
+            try {
+                if (Build.VERSION.SDK_INT >= 30) putGlobal(getContentResolver(), "adb_wifi_enabled", 0);
+            } catch (Exception ignore) {}
+            for (String su : SU_PATHS) {
+                if (!"su".equals(su) && !new File(su).exists()) continue;
+                try {
+                    Process p = Runtime.getRuntime().exec(su);
+                    DataOutputStream os = new DataOutputStream(p.getOutputStream());
+                    os.writeBytes("setprop service.adb.tcp.port -1\nstop adbd\nstart adbd\nexit\n");
+                    os.flush(); p.waitFor(); break;
+                } catch (Exception ignore) {}
+            }
+            say("Network ADB turned off (if it was on).\n\n" + statusText());
+            runOnUiThread(this::refresh);
+        }).start();
+    }
+
+    // ---- Settings navigation: lots of OEM/version targets, first that opens wins. ----
+    private final Intent[] WIRELESS = {
+        comp("com.android.settings", "com.android.settings.Settings$WirelessDebuggingActivity"),
+        comp("com.android.settings", "com.android.settings.development.WirelessDebuggingActivity"),
+        new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+    };
+    private final Intent[] DEV = {
+        new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+        comp("com.android.settings", "com.android.settings.Settings$DevelopmentSettingsDashboardActivity"),
+        comp("com.android.settings", "com.android.settings.DevelopmentSettings"),
+        comp("com.android.settings", "com.android.settings.Settings$DevelopmentSettingsActivity"),
+    };
+    private final Intent[] SETTINGS = { new Intent(Settings.ACTION_SETTINGS) };
+
+    private Intent comp(String pkg, String cls) {
+        return new Intent().setClassName(pkg, cls);
+    }
+
+    private void openFirst(Intent[] tries) {
+        // On a locked device, unlocking dev options first often lets these resolve.
+        putGlobal(getContentResolver(), "development_settings_enabled", 1);
+        for (Intent it : tries) {
+            try { it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(it); return; }
+            catch (Exception ignore) {}
+        }
+        say("Could not open that screen on this ROM.\n\n" + manualSteps());
+    }
+
+    // ---- Status + guidance ----
+    private void refresh() { status.setText(statusText()); say(manualSteps() + "\n" + addresses()); }
+
+    private String statusText() {
+        ContentResolver cr = getContentResolver();
+        return "Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")  "
+            + Build.MANUFACTURER + " " + Build.MODEL + "\n"
+            + "dev options: " + g(cr, "development_settings_enabled")
+            + "   usb adb: " + g(cr, "adb_enabled")
+            + (Build.VERSION.SDK_INT >= 30 ? "   wifi adb: " + g(cr, "adb_wifi_enabled") : "")
+            + "\ntcp port: " + getprop("service.adb.tcp.port").trim()
+            + "   adbd: " + getprop("init.svc.adbd").trim();
+    }
+
+    private String g(ContentResolver cr, String key) {
+        try { return Settings.Global.getInt(cr, key) == 1 ? "ON" : "off"; }
+        catch (Exception e) { return "?"; }
+    }
+
+    private String getprop(String key) {
+        try {
+            Process p = Runtime.getRuntime().exec(new String[]{"getprop", key});
+            BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()));
+            String v = r.readLine(); p.waitFor();
+            return v == null ? "" : v;
+        } catch (Exception e) { return ""; }
+    }
+
+    private String manualSteps() {
+        if (Build.VERSION.SDK_INT >= 30) {
+            return "MANUAL (Android 11+):\n"
+                + "1. Tap 'Open Wireless debugging'. If it says dev options are locked,\n"
+                + "   Open Settings > About phone > tap Build number 7 times, then come back.\n"
+                + "2. Turn Wireless debugging ON.\n"
+                + "3. Tap 'Pair device with pairing code' and tell me the IP:port and code.\n"
+                + "   (On this version the port is random; I pair, then connect.)";
+        }
+        return "MANUAL (Android 10 and below):\n"
+            + "1. Tap 'Open Developer options'. If locked, Open Settings > About > tap\n"
+            + "   Build number 7 times, then come back.\n"
+            + "2. Turn on USB debugging. If there is an 'ADB over network' / 'Wireless ADB'\n"
+            + "   switch, turn it on too and tell me - then we're done over Wi-Fi.\n"
+            + "3. If there is no network switch and no root, a computer must run\n"
+            + "   'adb tcpip 5555' once over USB to make it wireless.";
+    }
+
     private String addresses() {
-        StringBuilder sb = new StringBuilder("Connect with:\n");
+        StringBuilder sb = new StringBuilder("\nWhen it's on, connect with:\n");
+        boolean any = false;
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 for (InetAddress a : Collections.list(ni.getInetAddresses())) {
                     if (a instanceof Inet4Address && !a.isLoopbackAddress()) {
                         sb.append("  adb connect ").append(a.getHostAddress()).append(":5555   (")
                           .append(ni.getName()).append(")\n");
+                        any = true;
                     }
                 }
             }
-        } catch (Exception e) { sb.append("  (could not read addresses)\n"); }
+        } catch (Exception ignore) {}
+        if (!any) sb.append("  (no network address - connect Wi-Fi first)\n");
         return sb.toString();
     }
 }
