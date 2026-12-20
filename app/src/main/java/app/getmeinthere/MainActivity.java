@@ -61,11 +61,15 @@ public class MainActivity extends Activity {
         col.addView(off);
 
         Button dev = big("Open Developer options", 0xFF1565C0);
-        dev.setOnClickListener(v -> {
-            try { startActivity(new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)); }
-            catch (Exception e) { say("Could not open: " + e); }
-        });
+        dev.setOnClickListener(v -> openDev());
         col.addView(dev);
+
+        Button settings = big("Open Settings", 0xFF1565C0);
+        settings.setOnClickListener(v -> {
+            try { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+            catch (Exception e) { say("Could not open Settings: " + e); }
+        });
+        col.addView(settings);
 
         out = new TextView(this);
         out.setTextSize(18);
@@ -93,6 +97,42 @@ public class MainActivity extends Activity {
     }
 
     private void say(String s) { runOnUiThread(() -> out.setText(s)); }
+
+    // Try, in order: unlock dev options via secure settings (needs permission, usually fails),
+    // then every known way to open the Developer options screen on these head-unit ROMs.
+    private void openDev() {
+        StringBuilder log = new StringBuilder();
+        try {
+            Settings.Global.putInt(getContentResolver(), "development_settings_enabled", 1);
+            log.append("Unlocked developer options via settings.\n");
+        } catch (Exception e) {
+            log.append("Could not auto-unlock (no permission): will just try to open the screen.\n");
+        }
+        Intent[] tries = new Intent[] {
+            new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS),
+            new Intent().setClassName("com.android.settings",
+                "com.android.settings.Settings$DevelopmentSettingsDashboardActivity"),
+            new Intent().setClassName("com.android.settings",
+                "com.android.settings.DevelopmentSettings"),
+            new Intent().setClassName("com.android.settings",
+                "com.android.settings.Settings$DevelopmentSettingsActivity"),
+        };
+        for (Intent it : tries) {
+            try {
+                it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(it);
+                return;
+            } catch (Exception e) {
+                log.append("x ").append(it.getComponent() == null
+                    ? it.getAction() : it.getComponent().getShortClassName())
+                   .append('\n');
+            }
+        }
+        log.append("\nNone opened. Use the Open Settings button, then go to\n")
+           .append("System > About > tap Build number 7 times to unlock it.\n\n")
+           .append(addresses());
+        say(log.toString());
+    }
 
     private void runRoot(String script) {
         say("Asking for root... tap GRANT if a prompt appears.");
