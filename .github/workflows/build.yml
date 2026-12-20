@@ -1,0 +1,29 @@
+name: Build APK
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['public/getmeinthere.apk']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - run: gradle :app:assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk public/getmeinthere.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: getmeinthere-apk, path: public/getmeinthere.apk }
+      - name: Commit APK so Vercel serves it
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add public/getmeinthere.apk
+          git commit -m "Build APK" || exit 0
+          git push
