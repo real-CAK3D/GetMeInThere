@@ -11,4 +11,22 @@ android {
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_1_8; targetCompatibility JavaVersion.VERSION_1_8 }
     lint { abortOnError false; checkReleaseBuilds false }
+
+    // Sign every build with one committed key so updates install over each other.
+    signingConfigs {
+        stable {
+            def ks = rootProject.file('stable.keystore')
+            if (ks.exists()) {
+                storeFile ks
+                storePassword 'getmein'
+                keyAlias 'getmein'
+                keyPassword 'getmein'
+            }
+        }
+    }
+    buildTypes {
+        debug {
+            if (rootProject.file('stable.keystore').exists()) signingConfig signingConfigs.stable
+        }
+    }
 }

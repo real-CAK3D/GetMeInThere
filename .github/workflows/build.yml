@@ -15,6 +15,12 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Ensure a stable signing key exists
+        run: |
+          if [ ! -f stable.keystore ]; then
+            keytool -genkeypair -v -keystore stable.keystore -storepass getmein -keypass getmein \
+              -alias getmein -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GetMeInThere"
+          fi
       - run: gradle :app:assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk public/getmeinthere.apk
       - uses: actions/upload-artifact@v4
@@ -23,6 +29,6 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add public/getmeinthere.apk
-          git commit -m "Build APK" || exit 0
+          git add public/getmeinthere.apk stable.keystore
+          git commit -m "Build APK + stable signing key" || exit 0
           git push
