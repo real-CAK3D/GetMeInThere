@@ -11,6 +11,12 @@ a{color:#7ab8ff} a.dl{display:inline-block;background:#1e8e3e;color:#fff;text-de
 .tag{display:inline-block;font-size:13px;background:#263238;color:#90caf9;border-radius:6px;padding:2px 8px;margin-left:6px}
 .back{color:#7ab8ff;text-decoration:none} .step{background:#10210f;border-color:#1e5e1a}
 ol{margin:6px 0} li{margin:6px 0}
+.cmd{display:flex;align-items:center;gap:10px;background:#222;border:1px solid #363636;border-radius:8px;padding:9px 10px;margin:9px 0}
+.cmd code{background:none;padding:0;flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14.5px;white-space:pre-wrap;word-break:break-word;cursor:default}
+.cmd button{flex:none;background:#1e8e3e;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:14px}
+.cmd button.done{background:#555}
+.lbl{color:#90caf9;font-size:14px;margin:12px 0 2px} .lbl b{color:#cfe3ff}
+.note{color:#90a4ae;font-size:14px;margin:2px 0 10px}
 </style></head><body><main>
 <a class="back" href="/">&larr; back to Get Me In There</a>
 <h1>Access toolkit</h1>
@@ -31,15 +37,55 @@ app-root — that needs a one-time USB <code>adb tcpip 5555</code>, the one case
 </div>
 
 <div class="card">
-<h2>Termux = your phone is the ADB computer <span class="tag">you have this</span></h2>
-<p class="why">Turns the Fold into the machine that runs ADB over the network. No root on the phone needed.</p>
-<ol>
-<li><code>pkg update &amp;&amp; pkg install android-tools openssh</code></li>
-<li>Connect to the target (its Tailscale IP, or its hotspot IP): <code>adb connect 100.94.204.73:5555</code></li>
-<li>Tap <b>Allow</b> on the target's screen when the debugging prompt appears.</li>
-<li><code>adb devices</code> to confirm, then <code>adb shell</code> to run commands — or I'll tell you exactly what to type.</li>
-</ol>
-<p class="why">Optional: run <code>sshd</code> after <code>passwd</code> so I can get a shell straight into the phone from your PC.</p>
+<h2>Termux commands — copy one at a time</h2>
+<p class="why">This unit has <b>no root</b> (Termux said so), so we don't fight ADB — we open an <b>SSH door into the unit</b>
+over Tailscale, then I work from inside. Run these <b>on the head unit's Termux</b>, top to bottom. Tap <b>Copy</b>, paste, hit Enter, next one.</p>
+
+<p class="lbl"><b>A · On the HEAD UNIT</b> — set up the SSH door + check what's broken</p>
+
+<div class="cmd"><code>pkg update -y &amp;&amp; pkg upgrade -y</code><button>Copy</button></div>
+<p class="note">Refresh Termux. If it asks about keeping configs, just press Enter.</p>
+
+<div class="cmd"><code>pkg install -y openssh termux-api iproute2 android-tools</code><button>Copy</button></div>
+<p class="note">Installs the SSH server + network tools.</p>
+
+<div class="cmd"><code>passwd</code><button>Copy</button></div>
+<p class="note">Set a password for SSH (type it twice — it stays hidden). Remember it; I'll need you to tell it to me.</p>
+
+<div class="cmd"><code>sshd</code><button>Copy</button></div>
+<p class="note">Starts the SSH server on <b>port 8022</b>. No output = it worked.</p>
+
+<div class="cmd"><code>whoami; echo "port 8022, user above"</code><button>Copy</button></div>
+<p class="note">Shows the username I log in as.</p>
+
+<div class="cmd"><code>ip -4 addr | grep inet</code><button>Copy</button></div>
+<p class="note">Lists IPs. Find the Tailscale one (starts <b>100.</b>) and send me that line.</p>
+
+<div class="cmd"><code>ping -c 3 8.8.8.8</code><button>Copy</button></div>
+<p class="note">Is there internet at all? Replies = yes, 100% loss = no connection.</p>
+
+<div class="cmd"><code>ping -c 3 google.com</code><button>Copy</button></div>
+<p class="note">Does DNS work? If 8.8.8.8 pings but this fails, it's a DNS problem (common Play Store killer).</p>
+
+<div class="cmd"><code>date</code><button>Copy</button></div>
+<p class="note">Wrong date/time breaks Google Play sign-in. Send me what it prints.</p>
+
+<div class="cmd"><code>getprop | grep -Ei "adb|debug|tcp"</code><button>Copy</button></div>
+<p class="note">Shows the ADB/debug state so I can see what's already on.</p>
+
+<p class="lbl"><b>B · On your FOLD</b> — only if we get the unit listening on ADB later</p>
+
+<div class="cmd"><code>pkg install -y android-tools openssh</code><button>Copy</button></div>
+<p class="note">Installs ADB on the Fold so it can be the ADB computer.</p>
+
+<div class="cmd"><code>adb connect 100.0.0.0:5555</code><button>Copy</button></div>
+<p class="note">Replace <b>100.0.0.0</b> with the head unit's Tailscale IP. Only works after the unit is set to listen (needs the one-time USB <code>adb tcpip 5555</code>).</p>
+
+<div class="cmd"><code>adb devices</code><button>Copy</button></div>
+<p class="note">Confirms the connection. Tap <b>Allow</b> on the unit if it prompts.</p>
+
+<div class="cmd"><code>adb shell</code><button>Copy</button></div>
+<p class="note">Opens a shell on the unit — or just tell me and I'll drive it over Tailscale.</p>
 </div>
 
 <div class="card">
@@ -70,13 +116,32 @@ phone/tablet this lets an app flip ADB on. Won't help the Android 9 head unit.</
 <a href="https://f-droid.org/en/packages/de.szalkowski.activitylauncher/">Activity Launcher</a>.</p>
 </main>
 <script>
+function copyText(t,btn){
+  var done=function(){ if(btn){var o=btn.innerText;btn.innerText='Copied';btn.classList.add('done');
+    setTimeout(function(){btn.innerText=o;btn.classList.remove('done');},1000);} };
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});
+  } else { fallback(t,done); }
+}
+function fallback(t,done){
+  var ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity=0;
+  document.body.appendChild(ta);ta.focus();ta.select();
+  try{document.execCommand('copy');done();}catch(e){}
+  document.body.removeChild(ta);
+}
+// dedicated Copy buttons next to a command
+document.querySelectorAll('.cmd').forEach(function(row){
+  var code=row.querySelector('code'), btn=row.querySelector('button');
+  if(btn&&code) btn.addEventListener('click',function(){copyText(code.innerText,btn);});
+});
+// keep tap-to-copy on plain inline code elsewhere on the page
 document.querySelectorAll('code').forEach(function(c){
+  if(c.closest('.cmd')) return;
   c.style.cursor='pointer'; c.title='tap to copy';
   c.addEventListener('click',function(){
-    navigator.clipboard.writeText(c.innerText).then(function(){
-      var o=c.style.background; c.style.background='#1e8e3e';
-      setTimeout(function(){c.style.background=o;},600);
-    });
+    copyText(c.innerText,null);
+    var o=c.style.background; c.style.background='#1e8e3e';
+    setTimeout(function(){c.style.background=o;},600);
   });
 });
 </script>
