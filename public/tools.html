@@ -68,12 +68,12 @@ app-root — that needs a one-time USB <code>adb tcpip 5555</code>, the one case
 
 <div class="card">
 <h2>Termux commands — copy one at a time</h2>
-<p class="why">This unit has <b>no root</b> and <b>no Tailscale</b>. So the path is: your <b>Fold's hotspot</b> is the bridge —
-connect the head unit to the Fold's hotspot, then the Fold reaches the unit by its <b>local Wi-Fi IP</b> (a <code>192.168.x</code> address).
-I reach your Fold over Tailscale; the Fold reaches the unit over the hotspot. Run Section A <b>on the head unit's Termux</b>, top to bottom.
-Tap <b>Copy</b>, paste, hit Enter, next one.</p>
+<p class="why">This unit has <b>no root</b>, so instead of fighting ADB we run an <b>SSH server in Termux</b> (port 8022) and reach it over the network.
+<b>Best path:</b> install <b>Tailscale</b> on the unit (card above) — it gets a <code>100.x</code> address and I connect from anywhere.
+<b>Fallback if no Tailscale yet:</b> join the unit to your <b>Fold's hotspot</b> and reach it by its <code>192.168.x</code> Wi-Fi IP.
+Run Section A <b>on the head unit's Termux</b>, top to bottom. Tap <b>Copy</b>, paste, hit Enter, next one.</p>
 
-<p class="lbl"><b>A · On the HEAD UNIT</b> — open an SSH door + check what's broken (connect it to the Fold's hotspot first)</p>
+<p class="lbl"><b>A · On the HEAD UNIT</b> — open an SSH door + check what's broken</p>
 
 <div class="cmd"><code>pkg update -y &amp;&amp; pkg upgrade -y</code><button>Copy</button></div>
 <p class="note">Refresh Termux. If it asks about keeping configs, just press Enter.</p>
@@ -91,7 +91,7 @@ Tap <b>Copy</b>, paste, hit Enter, next one.</p>
 <p class="note">Shows the username I log in as.</p>
 
 <div class="cmd"><code>ip -4 addr | grep inet</code><button>Copy</button></div>
-<p class="note">Lists IPs. Find the unit's <b>hotspot/Wi-Fi IP</b> (starts <b>192.168.</b> or <b>10.</b>) and send me that line.</p>
+<p class="note">Lists IPs. Send me the <b>Tailscale <code>100.x</code></b> line if Tailscale's running, otherwise the <b>192.168.x / 10.x</b> Wi-Fi line.</p>
 
 <div class="cmd"><code>ping -c 3 8.8.8.8</code><button>Copy</button></div>
 <p class="note">Is there internet at all? Replies = yes, 100% loss = no connection.</p>
@@ -125,11 +125,17 @@ Tap <b>Copy</b>, paste, hit Enter, next one.</p>
 </div>
 
 <div class="card">
-<h2>Tailscale <span class="tag">get online / remote access</span></h2>
-<p class="why">The mesh VPN that lets your phone or my PC reach a device from anywhere. Already on your head unit;
-grab it here for any other phone or tablet, or to update.</p>
-<a class="dl" href="https://github.com/tailscale/tailscale-android/releases">Official APK (GitHub)</a>
-<a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid build</a>
+<h2>Tailscale <span class="tag">works on the Android 9 unit</span></h2>
+<p class="why">The mesh VPN that gives the head unit its own <code>100.x</code> address reachable from anywhere — no Play Store needed.
+The current app supports <b>Android 8.0+</b>, so it runs on this unit. Sideload it, open the app, and <b>Sign in</b> (a browser
+opens for Google/GitHub login — the web and app both work). <b>Fix the clock first</b> (card at top) or this login fails with a
+certificate error, same as Play Store.</p>
+<a class="dl" href="https://f-droid.org/repo/com.tailscale.ipn_299575270.apk">Download APK (F-Droid)</a>
+<a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid page</a>
+<a class="dl" href="https://github.com/tailscale/tailscale-android/releases" style="background:#37474f">GitHub releases</a>
+<p class="note" style="margin-top:12px"><b>SSH note:</b> Tailscale's own SSH feature is <b>Linux-only — it does NOT run as an SSH server on Android</b>.
+So Tailscale gives the unit its address; the SSH server comes from <b>Termux <code>sshd</code> on port 8022</b> (Section below).
+Then I connect to <code>100.x.x.x:8022</code> from anywhere — no root, no hotspot bridge needed.</p>
 </div>
 
 <div class="card">
