@@ -38,10 +38,12 @@ app-root — that needs a one-time USB <code>adb tcpip 5555</code>, the one case
 
 <div class="card">
 <h2>Termux commands — copy one at a time</h2>
-<p class="why">This unit has <b>no root</b> (Termux said so), so we don't fight ADB — we open an <b>SSH door into the unit</b>
-over Tailscale, then I work from inside. Run these <b>on the head unit's Termux</b>, top to bottom. Tap <b>Copy</b>, paste, hit Enter, next one.</p>
+<p class="why">This unit has <b>no root</b> and <b>no Tailscale</b>. So the path is: your <b>Fold's hotspot</b> is the bridge —
+connect the head unit to the Fold's hotspot, then the Fold reaches the unit by its <b>local Wi-Fi IP</b> (a <code>192.168.x</code> address).
+I reach your Fold over Tailscale; the Fold reaches the unit over the hotspot. Run Section A <b>on the head unit's Termux</b>, top to bottom.
+Tap <b>Copy</b>, paste, hit Enter, next one.</p>
 
-<p class="lbl"><b>A · On the HEAD UNIT</b> — set up the SSH door + check what's broken</p>
+<p class="lbl"><b>A · On the HEAD UNIT</b> — open an SSH door + check what's broken (connect it to the Fold's hotspot first)</p>
 
 <div class="cmd"><code>pkg update -y &amp;&amp; pkg upgrade -y</code><button>Copy</button></div>
 <p class="note">Refresh Termux. If it asks about keeping configs, just press Enter.</p>
@@ -59,7 +61,7 @@ over Tailscale, then I work from inside. Run these <b>on the head unit's Termux<
 <p class="note">Shows the username I log in as.</p>
 
 <div class="cmd"><code>ip -4 addr | grep inet</code><button>Copy</button></div>
-<p class="note">Lists IPs. Find the Tailscale one (starts <b>100.</b>) and send me that line.</p>
+<p class="note">Lists IPs. Find the unit's <b>hotspot/Wi-Fi IP</b> (starts <b>192.168.</b> or <b>10.</b>) and send me that line.</p>
 
 <div class="cmd"><code>ping -c 3 8.8.8.8</code><button>Copy</button></div>
 <p class="note">Is there internet at all? Replies = yes, 100% loss = no connection.</p>
@@ -73,19 +75,16 @@ over Tailscale, then I work from inside. Run these <b>on the head unit's Termux<
 <div class="cmd"><code>getprop | grep -Ei "adb|debug|tcp"</code><button>Copy</button></div>
 <p class="note">Shows the ADB/debug state so I can see what's already on.</p>
 
-<p class="lbl"><b>B · On your FOLD</b> — only if we get the unit listening on ADB later</p>
+<p class="lbl"><b>B · On your FOLD</b> — SSH into the unit over the hotspot</p>
 
-<div class="cmd"><code>pkg install -y android-tools openssh</code><button>Copy</button></div>
-<p class="note">Installs ADB on the Fold so it can be the ADB computer.</p>
+<div class="cmd"><code>pkg install -y openssh android-tools</code><button>Copy</button></div>
+<p class="note">Installs the SSH client (and ADB) on the Fold.</p>
 
-<div class="cmd"><code>adb connect 100.0.0.0:5555</code><button>Copy</button></div>
-<p class="note">Replace <b>100.0.0.0</b> with the head unit's Tailscale IP. Only works after the unit is set to listen (needs the one-time USB <code>adb tcpip 5555</code>).</p>
+<div class="cmd"><code>ssh -p 8022 USER@192.168.0.0</code><button>Copy</button></div>
+<p class="note">Replace <b>USER</b> with the unit's <code>whoami</code> name and <b>192.168.0.0</b> with the unit's Wi-Fi IP from Section A. Enter the password you set. You're now inside the head unit — or send me those three and I'll come in over Tailscale through the Fold.</p>
 
-<div class="cmd"><code>adb devices</code><button>Copy</button></div>
-<p class="note">Confirms the connection. Tap <b>Allow</b> on the unit if it prompts.</p>
-
-<div class="cmd"><code>adb shell</code><button>Copy</button></div>
-<p class="note">Opens a shell on the unit — or just tell me and I'll drive it over Tailscale.</p>
+<div class="cmd"><code>adb connect 192.168.0.0:5555</code><button>Copy</button></div>
+<p class="note">Only if the unit ever gets ADB listening (needs a one-time USB <code>adb tcpip 5555</code>). Same Wi-Fi IP, no Tailscale.</p>
 </div>
 
 <div class="card">
