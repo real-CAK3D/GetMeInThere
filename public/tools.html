@@ -24,6 +24,36 @@ ol{margin:6px 0} li{margin:6px 0}
 sources your device's browser can reach without the Play Store. If any is blocked on your network, tell me and I'll mirror the APK here.</p>
 
 <div class="card step">
+<h2>🔧 Fix Google Play on the head unit <span class="tag">do this first</span></h2>
+<p class="why">Nothing new installs on the unit until Play works. Do these <b>on the head unit</b>, in order — most units are fixed by step&nbsp;2.</p>
+
+<p class="lbl"><b>Quick check</b> (unit's Termux) — tells me which fix it is</p>
+<div class="cmd"><code>date</code><button>Copy</button></div>
+<p class="note">Is the <b>date and year correct right now?</b> A wrong clock is the #1 reason Play Store won't connect.</p>
+<div class="cmd"><code>ping -c 3 google.com</code><button>Copy</button></div>
+<p class="note">Replies = online + DNS ok. 100% loss = not online. Pings <code>8.8.8.8</code> but not this = DNS problem.</p>
+
+<p class="lbl"><b>1 · Fix the clock</b></p>
+<p class="note">Settings → System → <b>Date &amp; time</b> → turn <b>Automatic date &amp; time ON</b> (needs internet). If it won't,
+set the correct date/year/time by hand. Then reboot and try Play. This alone fixes most of these units.</p>
+
+<p class="lbl"><b>2 · Make sure it's actually online</b></p>
+<p class="note">Connect the unit to your <b>Fold's hotspot</b> (hotspot must have mobile data). Confirm with the <code>ping</code> above.
+If DNS is the problem, set the unit's Wi-Fi to use DNS <code>8.8.8.8</code> / <code>1.1.1.1</code> (Wi-Fi → your network → Advanced → IP settings → Static).</p>
+
+<p class="lbl"><b>3 · Clear Google's caches</b></p>
+<p class="note">Settings → <b>Apps</b> → top-right menu → <b>Show system</b>. For each of <b>Google Play Store</b>, <b>Google Play Services</b>,
+<b>Google Services Framework</b>, <b>Download Manager</b>: open → Storage → <b>Clear cache</b>, then <b>Clear data</b>.
+Reboot, open Play Store, sign in again.</p>
+
+<p class="lbl"><b>4 · If it says "device not certified / not Play Protect certified"</b></p>
+<p class="note">The unit needs registering. Tell me when you hit this and I'll walk you through getting its Google ID and
+registering it at <code>google.com/android/uncertified</code> — do that, wait ~10 min, reboot.</p>
+
+<p class="why" style="margin-top:14px">Send me what <code>date</code> and <code>ping</code> printed, and the exact Play Store error text, and I'll tell you the one step that fixes yours.</p>
+</div>
+
+<div class="card step">
 <h2>Phone-only plan</h2>
 <ol>
 <li><b>On the target device:</b> turn on network ADB. If it's rooted-for-apps, the AUTO button in
