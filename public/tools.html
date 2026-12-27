@@ -127,10 +127,11 @@ Run Section A <b>on the head unit's Termux</b>, top to bottom. Tap <b>Copy</b>, 
 <div class="card">
 <h2>Tailscale <span class="tag">works on the Android 9 unit</span></h2>
 <p class="why">The mesh VPN that gives the head unit its own <code>100.x</code> address reachable from anywhere — no Play Store needed.
-The current app supports <b>Android 8.0+</b>, so it runs on this unit. Sideload it, open the app, and <b>Sign in</b> (a browser
-opens for Google/GitHub login — the web and app both work). <b>Fix the clock first</b> (card at top) or this login fails with a
-certificate error, same as Play Store.</p>
-<a class="dl" href="https://f-droid.org/repo/com.tailscale.ipn_299575270.apk">Download APK (F-Droid)</a>
+The current app supports <b>Android 8.0+</b>, so it runs on this unit. <b>Tailscale does NOT need Google Play Services</b> —
+de-Googled phones run it fine. Use the <b>F-Droid build below</b> (the open-source, de-Googled one — not the Play/GitHub APK).</p>
+<p class="note"><b>Logging in — pick GitHub or email, NOT "Sign in with Google."</b> Then nothing on the unit touches Google at all.
+<b>Fix the clock first</b> (card at top) or the login fails with a certificate error, same as Play Store.</p>
+<a class="dl" href="https://f-droid.org/repo/com.tailscale.ipn_299575270.apk">Download APK (F-Droid — de-Googled build)</a>
 <a class="dl" href="https://f-droid.org/en/packages/com.tailscale.ipn/" style="background:#37474f">F-Droid page</a>
 <a class="dl" href="https://github.com/tailscale/tailscale-android/releases" style="background:#37474f">GitHub releases</a>
 <p class="note" style="margin-top:12px"><b>SSH note:</b> Tailscale's own SSH feature is <b>Linux-only — it does NOT run as an SSH server on Android</b>.
