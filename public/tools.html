@@ -133,6 +133,20 @@ Run Section A <b>on the head unit's Termux</b>, top to bottom. Tap <b>Copy</b>, 
 </div>
 
 <div class="card">
+<h2>Termux:Boot <span class="tag">auto-start sshd on boot</span></h2>
+<p class="why">Makes the SSH server (and Tailscale wake-lock) start automatically when the unit powers on — so Claude can get in
+without you opening Termux. The boot script is already written on the unit; this app is what runs it.</p>
+<a class="dl" href="https://f-droid.org/repo/com.termux.boot_1000.apk">Download APK (F-Droid)</a>
+<a class="dl" href="https://github.com/termux/termux-boot/releases" style="background:#37474f">GitHub build</a>
+<ol>
+<li>Install it. <b>If it says "App not installed / signature" , use the other source</b> (it must match your Termux build).</li>
+<li><b>Open the Termux:Boot app once</b> (just launch it, then close) — this registers it to run on boot.</li>
+<li>Turn off battery optimization for <b>Termux</b> and <b>Termux:Boot</b>: Settings → Apps → (the app) → Battery → <b>Don't optimize / No restrictions</b>.</li>
+<li>Reboot to test — SSH should come up on its own.</li>
+</ol>
+</div>
+
+<div class="card">
 <h2>Activity Launcher <span class="tag">opens hidden Developer options</span></h2>
 <p class="why">Install on the target device. It opens settings screens the ROM hides — find <b>Settings &rarr; Developer options</b>
 (or "Development settings") in its list and open it directly, even when tapping Build number does nothing.</p>
