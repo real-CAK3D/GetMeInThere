@@ -54,18 +54,22 @@ registering it at <code>google.com/android/uncertified</code> — do that, wait 
 </div>
 
 <div class="card step">
-<h2>⬆️ Update Google Play Services (the real Play Store fix) <span class="tag">PX30 head unit</span></h2>
-<p class="why">If Play Store says <b>"Update Google Play services to use Google Play Store"</b> or <b>"Authentication is required"</b>,
-the unit's Google Play Services is just too old. Sideload a current one — <b>no Play Store needed</b>. This button is pre-filtered
-to the <b>exact variant for this unit: arm64-v8a · nodpi · Android 9.0+</b>. Do this <b>on the head unit's browser</b>.</p>
-<a class="dl" href="https://www.apkmirror.com/apk/google-inc/google-play-services/variant-%7B%22arches_slug%22%3A%5B%22arm64-v8a%22%2C%22armeabi-v7a%22%5D%2C%22dpis_slug%22%3A%5B%22nodpi%22%5D%2C%22minapi_slug%22%3A%22minapi-28%22%7D/">Get the correct Play Services APK</a>
+<h2>🔧 Fix Play Store = CERTIFY this device <span class="tag">PX30 head unit</span></h2>
+<p class="why">Play Store saying <b>"no connection"</b> is NOT a network problem — the unit reaches Google fine (verified). Google is
+<b>refusing this device</b> because it's an uncertified test-keys ROM. You can't fix that by installing a different Play Store APK —
+certification is tied to the <b>device's hardware ID</b>. The real fix is registering that ID with Google. Do this <b>parked</b>.</p>
+<p class="lbl">Step 1 — get the device's GSF ID (needs a tiny app, since it's no-root):</p>
+<a class="dl" href="https://www.apkmirror.com/apk/evozi/android-device-id/">Get "Device ID" by Evozi</a>
 <ol>
-<li>Tap the button → APKMirror opens the list for your exact variant. Tap the <b>top (newest)</b> entry.</li>
-<li>On its page tap <b>Download APK</b>. If a "nodpi / arm64-v8a / Android 9.0+" row is shown, pick that one.</li>
-<li>Open the downloaded <b>.apk</b>. Allow the browser to install if it asks. Tap <b>Install / Update</b> — it replaces the old services.</li>
-<li><b>Reboot</b> the unit, then open <b>Play Store</b>. It should load signed-in and work.</li>
+<li>Install &amp; open it. Find the <b>Google Service Framework (GSF)</b> ID (long hex string) — tap to copy.</li>
+<li><b>Step 2 — register it:</b> go to <a href="https://www.google.com/android/uncertified">google.com/android/uncertified</a>,
+sign in as your Google account, paste the GSF ID, submit. (The Evozi app has a direct link to this page too.)</li>
+<li><b>Step 3 — clear + reboot:</b> Settings → Apps → <b>Google Play Services</b> → Storage → <b>Clear data</b>; same for <b>Google Play Store</b>.
+Then <b>fully power off and on</b>.</li>
+<li>Wait ~15 min to a few hrs, then open Play Store. Give it time — Google has to propagate the registration.</li>
 </ol>
-<p class="note">Already signed in as an account, so you shouldn't need to re-login. If it still errors after, tell Claude the exact message.</p>
+<p class="note">After it connects, also update Play Services (old Dec-2018 version):
+<a class="dl" style="display:inline-block;margin-top:6px" href="https://www.apkmirror.com/apk/google-inc/google-play-services/variant-%7B%22arches_slug%22%3A%5B%22arm64-v8a%22%2C%22armeabi-v7a%22%5D%2C%22dpis_slug%22%3A%5B%22nodpi%22%5D%2C%22minapi_slug%22%3A%22minapi-28%22%7D/">Play Services APK (arm64 · nodpi · API28)</a></p>
 </div>
 
 <div class="card step">
